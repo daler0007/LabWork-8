@@ -12,10 +12,20 @@ public class BillingService {
     private static final int PERIOD_MINUTES = 5;
     private static final int MINIMUM_PARKING_MINUTES = 30;
 
-    // Calculate total parking time
+
     public long calculateParkingMinutes(
             LocalDateTime entryTime,
             LocalDateTime exitTime) {
+
+        if (entryTime == null || exitTime == null) {
+            throw new IllegalArgumentException(
+                    "Parking times cannot be null");
+        }
+
+        if (exitTime.isBefore(entryTime)) {
+            throw new IllegalArgumentException(
+                    "Exit time cannot be before entry time");
+        }
 
         long totalMinutes = 0;
         LocalDateTime current = entryTime;
@@ -35,13 +45,22 @@ public class BillingService {
         return totalMinutes;
     }
 
-    // Calculate paid parking time (09:00 - 21:00)
+
     public long calculatePaidMinutes(
             LocalDateTime entryTime,
             LocalDateTime exitTime) {
 
-        long paidMinutes = 0;
+        if (entryTime == null || exitTime == null) {
+            throw new IllegalArgumentException(
+                    "Parking times cannot be null");
+        }
 
+        if (exitTime.isBefore(entryTime)) {
+            throw new IllegalArgumentException(
+                    "Exit time cannot be before entry time");
+        }
+
+        long paidMinutes = 0;
         LocalDate date = entryTime.toLocalDate();
 
         while (!date.isAfter(exitTime.toLocalDate())) {
@@ -77,12 +96,13 @@ public class BillingService {
         return paidMinutes;
     }
 
-    // Calculate parking price
+
     public double calculateAmount(
             LocalDateTime entryTime,
             LocalDateTime exitTime) {
 
-        long paidMinutes = calculatePaidMinutes(entryTime, exitTime);
+        long paidMinutes = calculatePaidMinutes(
+                entryTime, exitTime);
 
         long periods = (paidMinutes + PERIOD_MINUTES - 1)
                 / PERIOD_MINUTES;
@@ -92,11 +112,17 @@ public class BillingService {
         return Math.round(amount * 100.0) / 100.0;
     }
 
-    // Create receipt if parking time is longer than 30 minutes
+
     public Receipt createReceipt(
             String registrationNumber,
             LocalDateTime entryTime,
             LocalDateTime exitTime) {
+
+        if (registrationNumber == null
+                || registrationNumber.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Registration number cannot be empty");
+        }
 
         long parkingMinutes = calculateParkingMinutes(
                 entryTime, exitTime);
@@ -114,5 +140,29 @@ public class BillingService {
                 parkingMinutes,
                 amount
         );
+    }
+
+
+    public Receipt createReceiptSafely(
+            String registrationNumber,
+            LocalDateTime entryTime,
+            LocalDateTime exitTime) {
+
+        try {
+            return createReceipt(
+                    registrationNumber,
+                    entryTime,
+                    exitTime);
+
+        } catch (IllegalArgumentException e) {
+            System.out.println(
+                    "Billing error: " + e.getMessage());
+
+        } catch (Exception e) {
+            System.out.println(
+                    "Unexpected error: " + e.getMessage());
+        }
+
+        return null;
     }
 }
