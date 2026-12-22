@@ -10,22 +10,43 @@ public class ChartDataService {
     private ReportService reportService;
 
     public ChartDataService(ReportService reportService) {
+
+        if (reportService == null) {
+            throw new IllegalArgumentException(
+                    "ReportService cannot be null");
+        }
+
         this.reportService = reportService;
     }
+
 
     public List<Double> getDailyRevenueData(
             LocalDate startDate, int numberOfDays) {
 
         List<Double> revenueData = new ArrayList<>();
 
-        for (int i = 0; i < numberOfDays; i++) {
+        try {
 
-            LocalDate date = startDate.plusDays(i);
+            if (startDate == null || numberOfDays <= 0) {
+                throw new IllegalArgumentException(
+                        "Invalid date or number of days");
+            }
 
-            double revenue =
-                    reportService.getRevenueForDay(date);
+            for (int i = 0; i < numberOfDays; i++) {
 
-            revenueData.add(revenue);
+                LocalDate date = startDate.plusDays(i);
+
+                double revenue =
+                        reportService.getRevenueForDay(date);
+
+                revenueData.add(revenue);
+            }
+
+        } catch (Exception e) {
+
+            System.out.println(
+                    "Error creating revenue chart: "
+                            + e.getMessage());
         }
 
         return revenueData;
@@ -37,19 +58,32 @@ public class ChartDataService {
 
         List<Integer> sessionsData = new ArrayList<>();
 
-        for (int i = 0; i < numberOfDays; i++) {
+        try {
 
-            LocalDate date = startDate.plusDays(i);
+            if (startDate == null || numberOfDays <= 0) {
+                throw new IllegalArgumentException(
+                        "Invalid date or number of days");
+            }
 
-            int sessions =
-                    reportService.getShortSessionsCount(date);
+            for (int i = 0; i < numberOfDays; i++) {
 
-            sessionsData.add(sessions);
+                LocalDate date = startDate.plusDays(i);
+
+                int sessions =
+                        reportService.getShortSessionsCount(date);
+
+                sessionsData.add(sessions);
+            }
+
+        } catch (Exception e) {
+
+            System.out.println(
+                    "Error creating short sessions chart: "
+                            + e.getMessage());
         }
 
         return sessionsData;
     }
-
 
     public List<Double> getAverageOccupancyData(
             LocalDate startDate, int numberOfDays) {
