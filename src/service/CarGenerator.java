@@ -9,7 +9,7 @@ import java.util.Locale;
 public class CarGenerator {
 
     public List<Car> generateCars(int count) {
-        if (count <=0) {
+        if (count <= 0) {
             throw new IllegalArgumentException(
                     "Количество автомобилей должно быть больше нуля!");
         }

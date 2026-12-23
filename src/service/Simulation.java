@@ -33,14 +33,15 @@ public class Simulation {
     public Simulation() {
         this(200, 20, 30, 5, 0.03, LocalDate.of(2026, 11, 1));
     }
+
     public Simulation(int carCount, int capacity, int days,
-                      int stepMinutes, double chance,LocalDate startDate) {
+                      int stepMinutes, double chance, LocalDate startDate) {
         if (days <= 0 || stepMinutes <= 0
-        || 1440 % stepMinutes !=0) {
+                || 1440 % stepMinutes != 0) {
             throw new IllegalArgumentException(
                     "Некорректные параметры симуляции");
         }
-        if (!(chance >= 0 && chance <=1)) {
+        if (!(chance >= 0 && chance <= 1)) {
             throw new IllegalArgumentException(
                     "Вероятность должна быть от 0 до 1");
         }
@@ -51,6 +52,7 @@ public class Simulation {
         this.chance = chance;
         this.startDate = Objects.requireNonNull(startDate);
     }
+
     public void run() {
         if (started) {
             throw new IllegalArgumentException("Симуляция уже запущена");
@@ -75,6 +77,7 @@ public class Simulation {
             }
         }
     }
+
     private void processCar(Car car, LocalDateTime time) {
         if (random.nextDouble() >= chance) {
             return;

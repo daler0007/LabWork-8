@@ -12,11 +12,13 @@ public class Journal {
         entries.add(new JournalEntry(
                 registrationNumber, timestamp, EventType.ENTRY));
     }
+
     public void recordExit(String registrationNumber,
                            LocalDateTime timestamp) {
         entries.add(new JournalEntry(
                 registrationNumber, timestamp, EventType.EXIT));
     }
+
     public List<JournalEntry> getEntries() {
         return List.copyOf(entries);
     }

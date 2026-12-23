@@ -14,12 +14,15 @@ public class JournalEntry {
         this.timestamp = timestamp;
         this.eventType = eventType;
     }
+
     public String getRegistrationNumber() {
         return registrationNumber;
     }
+
     public LocalDateTime getTimestamp() {
         return timestamp;
     }
+
     public EventType getEventType() {
         return eventType;
     }
