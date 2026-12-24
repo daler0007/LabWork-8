@@ -88,6 +88,19 @@ public class ChartDataService {
     public List<Double> getAverageOccupancyData(
             LocalDate startDate, int numberOfDays) {
 
-        return new ArrayList<>();
+        List<Double> result = new ArrayList<>();
+
+        if (startDate == null || numberOfDays <= 0) {
+            throw new IllegalArgumentException(
+                    "Некорректный период");
+        }
+
+        for (int i = 0; i < numberOfDays; i++) {
+            LocalDate date = startDate.plusDays(i);
+
+            result.add(reportService.getAverageOccupiedForDay(date));
+        }
+
+        return result;
     }
 }

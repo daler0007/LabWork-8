@@ -2,6 +2,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.Set;
+import service.ReportService;
 
 public class Menu {
 
@@ -83,13 +84,17 @@ public class Menu {
     }
 
     private void showTopCars() {
-        Map<String, Integer> top = reports.getTop10Cars();
-        System.out.println("10 машин, стоявших дольше всех:");
-        int place = 1;
-        for (String plate : top.keySet()) {
-            int minutes = top.get(plate);
-            System.out.println(place + ". " + plate + " - " + minutes / 60 + " ч " + minutes % 60 + " мин");
-            place++;
+        var top = reports.getTop10Cars();
+
+        if (top.isEmpty()) {
+            System.out.println("Нет данных о парковке.");
+            return;
+        }
+
+        System.out.println("Топ-10 автомобилей:");
+
+        for (int i = 0; i < top.size(); i++) {
+            System.out.println((i + 1) + ". " + top.get(i));
         }
     }
 

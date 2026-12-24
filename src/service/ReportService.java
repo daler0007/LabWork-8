@@ -1,308 +1,190 @@
-
 package service;
 
-import model.Receipt;
+import model.DailyRevenue;
+import model.ParkingSession;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.stream.IntStream;
 
 public class ReportService {
 
-    private List<Receipt> receipts;
+    private final ParkingSessionService sessionService;
+    private final LocalDate startDate;
+    private final int days;
+    private final int capacity;
 
-    public ReportService(List<Receipt> receipts) {
+    private final Map<LocalDate, Long> dailyRevenue =
+            new HashMap<>();
 
-        if (receipts == null) {
-            throw new IllegalArgumentException(
-                    "Receipt list cannot be null");
+    private final Map<LocalDate, IntSummaryStatistics> occupancy =
+            new HashMap<>();
+
+    public ReportService(
+            Simulation simulation,
+            List<ParkingSession> sessions,
+            List<DailyRevenue> revenueList) {
+
+        this.sessionService = new ParkingSessionService(sessions);
+        this.startDate = simulation.getStartDate();
+        this.days = simulation.getDays();
+        this.capacity = simulation.getCapacity();
+
+        for (DailyRevenue revenue : revenueList) {
+            dailyRevenue.merge(
+                    revenue.getDate(),
+                    Math.round(revenue.getAmount() * 100),
+                    Long::sum);
         }
 
-        this.receipts = receipts;
+        simulation.getOccupancyHistory().forEach((time, count) ->
+                occupancy.computeIfAbsent(
+                        time.toLocalDate(),
+                        date -> new IntSummaryStatistics()
+                ).accept(count));
     }
 
+    private LocalDate getDate(int day) {
+        if (day < 1 || day > days) {
+            throw new IllegalArgumentException(
+                    "Некорректный номер дня");
+        }
+
+        return startDate.plusDays(day - 1);
+    }
 
     public double getRevenueForDay(LocalDate date) {
-
-        try {
-
-            if (date == null) {
-                throw new IllegalArgumentException(
-                        "Date cannot be null");
-            }
-
-            double revenue = 0;
-
-            for (Receipt receipt : receipts) {
-
-                if (receipt == null) {
-                    continue;
-                }
-
-                if (receipt.getExitTime() != null
-                        && receipt.getExitTime()
-                        .toLocalDate().equals(date)) {
-
-                    revenue += receipt.getAmount();
-                }
-            }
-
-            return revenue;
-
-        } catch (Exception e) {
-            System.out.println(
-                    "Error calculating daily revenue: "
-                            + e.getMessage());
-
-            return 0;
-        }
+        return dailyRevenue.getOrDefault(date, 0L) / 100.0;
     }
 
+    public double getEarningsForDay(int day) {
+        return getRevenueForDay(getDate(day));
+    }
+
+    private DoubleSummaryStatistics getRevenueStatistics(
+            LocalDate date, int numberOfDays) {
+
+        if (date == null || numberOfDays <= 0) {
+            throw new IllegalArgumentException(
+                    "Некорректный период");
+        }
+
+        return IntStream.range(0, numberOfDays)
+                .mapToDouble(i ->
+                        getRevenueForDay(date.plusDays(i)))
+                .summaryStatistics();
+    }
 
     public double getMinimumDailyRevenue(
-            LocalDate startDate, int numberOfDays) {
+            LocalDate date, int numberOfDays) {
 
-        try {
-
-            if (startDate == null || numberOfDays <= 0) {
-                throw new IllegalArgumentException(
-                        "Invalid date or number of days");
-            }
-
-            double minimum = Double.MAX_VALUE;
-
-            for (int i = 0; i < numberOfDays; i++) {
-
-                LocalDate date = startDate.plusDays(i);
-                double revenue = getRevenueForDay(date);
-
-                if (revenue < minimum) {
-                    minimum = revenue;
-                }
-            }
-
-            return minimum;
-
-        } catch (Exception e) {
-            System.out.println(
-                    "Error calculating minimum revenue: "
-                            + e.getMessage());
-
-            return 0;
-        }
+        return getRevenueStatistics(date, numberOfDays).getMin();
     }
-
-
-    public double getMaximumDailyRevenue(
-            LocalDate startDate, int numberOfDays) {
-
-        try {
-
-            if (startDate == null || numberOfDays <= 0) {
-                throw new IllegalArgumentException(
-                        "Invalid date or number of days");
-            }
-
-            double maximum = 0;
-
-            for (int i = 0; i < numberOfDays; i++) {
-
-                LocalDate date = startDate.plusDays(i);
-                double revenue = getRevenueForDay(date);
-
-                if (revenue > maximum) {
-                    maximum = revenue;
-                }
-            }
-
-            return maximum;
-
-        } catch (Exception e) {
-            System.out.println(
-                    "Error calculating maximum revenue: "
-                            + e.getMessage());
-
-            return 0;
-        }
-    }
-
 
     public double getAverageDailyRevenue(
-            LocalDate startDate, int numberOfDays) {
+            LocalDate date, int numberOfDays) {
 
-        try {
-
-            if (startDate == null || numberOfDays <= 0) {
-                throw new IllegalArgumentException(
-                        "Invalid date or number of days");
-            }
-
-            double totalRevenue = 0;
-
-            for (int i = 0; i < numberOfDays; i++) {
-
-                LocalDate date = startDate.plusDays(i);
-                totalRevenue += getRevenueForDay(date);
-            }
-
-            return totalRevenue / numberOfDays;
-
-        } catch (Exception e) {
-            System.out.println(
-                    "Error calculating average revenue: "
-                            + e.getMessage());
-
-            return 0;
-        }
+        return getRevenueStatistics(date, numberOfDays).getAverage();
     }
 
+    public double getMaximumDailyRevenue(
+            LocalDate date, int numberOfDays) {
+
+        return getRevenueStatistics(date, numberOfDays).getMax();
+    }
+
+    public double getMinEarnings() {
+        return getMinimumDailyRevenue(startDate, days);
+    }
+
+    public double getAverageEarnings() {
+        return getAverageDailyRevenue(startDate, days);
+    }
+
+    public double getMaxEarnings() {
+        return getMaximumDailyRevenue(startDate, days);
+    }
 
     public List<String> getTop10Cars() {
-
         List<String> result = new ArrayList<>();
 
-        try {
+        sessionService.getTop10CarsByMinutes()
+                .forEach((number, minutes) ->
+                        result.add(number + " — " + minutes + " мин."));
 
-            List<String> carNumbers = new ArrayList<>();
-            List<Long> parkingTimes = new ArrayList<>();
+        return result;
+    }
 
-            for (Receipt receipt : receipts) {
+    public int getShortSessionsCount(LocalDate date) {
+        return sessionService.getShortSessionsCount(date);
+    }
 
-                if (receipt == null
-                        || receipt.getRegistrationNumber() == null) {
-                    continue;
-                }
+    public List<LocalDate> getParkingDays(String registrationNumber) {
+        return sessionService.getParkingDays(registrationNumber);
+    }
 
-                String number = receipt.getRegistrationNumber();
+    public Set<String> getCarsAtHour(int day, int hour) {
+        return sessionService.getCarsAtHour(getDate(day), hour);
+    }
 
-                int index = carNumbers.indexOf(number);
+    public Set<Integer> getDaysForCar(String registrationNumber) {
+        Set<Integer> result = new TreeSet<>();
 
-                if (index == -1) {
+        for (LocalDate date : getParkingDays(registrationNumber)) {
+            long day = ChronoUnit.DAYS.between(startDate, date) + 1;
 
-                    carNumbers.add(number);
-                    parkingTimes.add(receipt.getParkingMinutes());
-
-                } else {
-
-                    long newTime = parkingTimes.get(index)
-                            + receipt.getParkingMinutes();
-
-                    parkingTimes.set(index, newTime);
-                }
+            if (day >= 1 && day <= days) {
+                result.add((int) day);
             }
-
-
-            for (int i = 0; i < parkingTimes.size(); i++) {
-
-                for (int j = i + 1; j < parkingTimes.size(); j++) {
-
-                    if (parkingTimes.get(j) > parkingTimes.get(i)) {
-
-                        long tempTime = parkingTimes.get(i);
-                        parkingTimes.set(i, parkingTimes.get(j));
-                        parkingTimes.set(j, tempTime);
-
-                        String tempNumber = carNumbers.get(i);
-                        carNumbers.set(i, carNumbers.get(j));
-                        carNumbers.set(j, tempNumber);
-                    }
-                }
-            }
-
-
-            for (int i = 0; i < parkingTimes.size() && i < 10; i++) {
-
-                result.add(carNumbers.get(i) + " - "
-                        + parkingTimes.get(i) + " minutes");
-            }
-
-        } catch (Exception e) {
-            System.out.println(
-                    "Error creating top 10 report: "
-                            + e.getMessage());
         }
 
         return result;
     }
 
+    public double getAverageOccupiedForDay(LocalDate date) {
+        IntSummaryStatistics statistics = occupancy.get(date);
 
-    public int getShortSessionsCount(LocalDate date) {
-
-        try {
-
-            if (date == null) {
-                throw new IllegalArgumentException(
-                        "Date cannot be null");
-            }
-
-            int count = 0;
-
-            for (Receipt receipt : receipts) {
-
-                if (receipt == null
-                        || receipt.getEntryTime() == null) {
-                    continue;
-                }
-
-                if (receipt.getEntryTime().toLocalDate().equals(date)
-                        && receipt.getParkingMinutes() < 30) {
-
-                    count++;
-                }
-            }
-
-            return count;
-
-        } catch (Exception e) {
-            System.out.println(
-                    "Error counting short sessions: "
-                            + e.getMessage());
-
-            return 0;
-        }
+        return statistics == null ? 0 : statistics.getAverage();
     }
 
+    public Map<Integer, Double> getAverageOccupiedPerDay() {
+        Map<Integer, Double> result = new LinkedHashMap<>();
 
-    public List<LocalDate> getParkingDays(
-            String registrationNumber) {
-
-        List<LocalDate> days = new ArrayList<>();
-
-        try {
-
-            if (registrationNumber == null
-                    || registrationNumber.isBlank()) {
-
-                throw new IllegalArgumentException(
-                        "Registration number cannot be empty");
-            }
-
-            for (Receipt receipt : receipts) {
-
-                if (receipt == null
-                        || receipt.getEntryTime() == null
-                        || receipt.getRegistrationNumber() == null) {
-                    continue;
-                }
-
-                if (receipt.getRegistrationNumber()
-                        .equals(registrationNumber)) {
-
-                    LocalDate date = receipt.getEntryTime()
-                            .toLocalDate();
-
-                    if (!days.contains(date)) {
-                        days.add(date);
-                    }
-                }
-            }
-
-        } catch (Exception e) {
-            System.out.println(
-                    "Error getting parking days: "
-                            + e.getMessage());
+        for (int day = 1; day <= days; day++) {
+            result.put(day, getAverageOccupiedForDay(getDate(day)));
         }
 
-        return days;
+        return result;
+    }
+
+    public Map<Integer, Double> getOccupancyPercentPerDay() {
+        Map<Integer, Double> result = new LinkedHashMap<>();
+
+        getAverageOccupiedPerDay().forEach((day, average) ->
+                result.put(day, average * 100.0 / capacity));
+
+        return result;
+    }
+
+    public Map<Integer, Double> getEarningsPerDay() {
+        Map<Integer, Double> result = new LinkedHashMap<>();
+
+        for (int day = 1; day <= days; day++) {
+            result.put(day, getEarningsForDay(day));
+        }
+
+        return result;
+    }
+
+    public Map<Integer, Integer> getShortStaysPerDay() {
+        Map<Integer, Integer> result = new LinkedHashMap<>();
+
+        for (int day = 1; day <= days; day++) {
+            result.put(day, getShortSessionsCount(getDate(day)));
+        }
+
+        return result;
     }
 }
