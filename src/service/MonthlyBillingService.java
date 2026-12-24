@@ -12,10 +12,14 @@ import java.util.List;
 
 public class MonthlyBillingService {
 
-    private DailyRevenueService dailyRevenueService;
+    private final DailyRevenueService dailyRevenueService;
 
     public MonthlyBillingService() {
-        this.dailyRevenueService = new DailyRevenueService();
+        this(new DailyRevenueService());
+    }
+
+    public MonthlyBillingService(DailyRevenueService dailyRevenueService) {
+        this.dailyRevenueService = dailyRevenueService;
     }
 
     public List<MonthlyInvoice> createMonthlyInvoices(
