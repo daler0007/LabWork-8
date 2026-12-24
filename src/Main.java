@@ -8,12 +8,14 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 public class Main {
 
     public static void main(String[] args) {
 
-        TariffService tariffService = new TariffService();
+        Scanner scanner = new Scanner(System.in);
+        TariffService tariffService = TariffSettings.configure(scanner);
         BillingService billingService = new BillingService(tariffService);
 
         System.out.println("Запускаю симуляцию...");
@@ -82,7 +84,8 @@ public class Main {
         System.out.println("Сформировано месячных счетов: " + invoices.size());
         System.out.println();
 
-        Menu menu = new Menu(reports);
+        Menu menu = new Menu(reports, scanner, invoices, receipts);
         menu.start();
+        scanner.close();
     }
 }

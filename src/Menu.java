@@ -2,23 +2,36 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.Set;
+
 import service.ReportService;
+import model.MonthlyInvoice;
+import model.Receipt;
+
+import java.util.List;
 
 public class Menu {
 
-    private ReportService reports;
-    private Scanner scanner;
+    private final ReportService reports;
+    private final Scanner scanner;
+    private final List<MonthlyInvoice> invoices;
+    private final List<Receipt> receipts;
 
-    public Menu(ReportService reports) {
+    public Menu(ReportService reports,
+                Scanner scanner,
+                List<MonthlyInvoice> invoices,
+                List<Receipt> receipts) {
+
         this.reports = reports;
-        this.scanner = new Scanner(System.in);
+        this.scanner = scanner;
+        this.invoices = List.copyOf(invoices);
+        this.receipts = List.copyOf(receipts);
     }
 
     public void start() {
         boolean work = true;
         while (work) {
             printMenu();
-            int choice = readNumber("Ваш выбор", 0, 10);
+            int choice = readNumber("Ваш выбор", 0, 12);
             System.out.println();
 
             if (choice == 0) {
@@ -51,6 +64,10 @@ public class Menu {
                     forChart.put(day, (double) shortStays.get(day));
                 }
                 Histogram.show("Машины, стоявшие меньше 30 минут", forChart);
+            } else if (choice == 11) {
+                showMonthlyInvoices();
+            } else if (choice == 12) {
+                showReceipts();
             }
             System.out.println();
         }
@@ -68,6 +85,8 @@ public class Menu {
         System.out.println("8  - Гистограмма: занятые места по дням");
         System.out.println("9  - Гистограмма: заработок по дням");
         System.out.println("10 - Гистограмма: машины меньше 30 минут по дням");
+        System.out.println("11 - Просмотр месячных счетов");
+        System.out.println("12 - Просмотр чеков автомобиля");
         System.out.println("0  - Выход");
     }
 
@@ -152,5 +171,60 @@ public class Menu {
 
     private String formatMoney(double money) {
         return String.format("%.2f", money) + " $";
+    }
+
+    private void showMonthlyInvoices() {
+        System.out.print("Введите номер машины (Enter — все счета): ");
+
+        String number = scanner.nextLine().trim();
+
+        boolean found = false;
+
+        for (MonthlyInvoice invoice : invoices) {
+            if (number.isEmpty()
+                    || invoice.getRegistrationNumber().equalsIgnoreCase(number)) {
+
+                System.out.printf(
+                        "%s | %02d.%d | Посещений: %d | Время: %d мин. | К оплате: %s%n",
+                        invoice.getRegistrationNumber(),
+                        invoice.getMonth(),
+                        invoice.getYear(),
+                        invoice.getTotalSessions(),
+                        invoice.getTotalParkingMinutes(),
+                        formatMoney(invoice.getTotalAmount()));
+
+                found = true;
+            }
+        }
+
+        if (!found) {
+            System.out.println("Счета не найдены.");
+        }
+    }
+
+    private void showReceipts() {
+        System.out.print("Введите номер машины: ");
+        String number = scanner.nextLine().trim();
+
+        boolean found = false;
+
+        for (Receipt receipt : receipts) {
+            if (receipt.getRegistrationNumber().equalsIgnoreCase(number)) {
+
+                System.out.printf(
+                        "%s | Въезд: %s | Выезд: %s | %d мин. | %s%n",
+                        receipt.getRegistrationNumber(),
+                        receipt.getEntryTime(),
+                        receipt.getExitTime(),
+                        receipt.getParkingMinutes(),
+                        formatMoney(receipt.getAmount()));
+
+                found = true;
+            }
+        }
+
+        if (!found) {
+            System.out.println("Чеки не найдены.");
+        }
     }
 }
