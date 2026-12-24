@@ -136,7 +136,7 @@ public class Menu {
         int hour = readNumber("Введите час (0-23)", 0, 23);
         Set<String> cars = reports.getCarsAtHour(day, hour);
 
-        System.out.println("Машин на парковке: " + cars.size());
+        System.out.println("Машин, побывавших на парковке за указанный час: " + cars.size());
         for (String plate : cars) {
             System.out.println(plate);
         }
