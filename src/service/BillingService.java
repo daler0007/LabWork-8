@@ -1,131 +1,67 @@
-
 package service;
 
 import model.Receipt;
 
-import java.time.LocalDate;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 public class BillingService {
-
-    private static final double PRICE_PER_PERIOD = 0.10;
-    private static final int PERIOD_MINUTES = 5;
     private static final int MINIMUM_PARKING_MINUTES = 30;
 
+    private final TariffService tariffService;
 
-    public long calculateParkingMinutes(
-            LocalDateTime entryTime,
-            LocalDateTime exitTime) {
+    public BillingService() {
+        this(new TariffService());
+    }
 
+    public BillingService(TariffService tariffService) {
+        this.tariffService = Objects.requireNonNull(tariffService);
+    }
+
+    private void validateTimes(LocalDateTime entryTime,
+                               LocalDateTime exitTime) {
         if (entryTime == null || exitTime == null) {
             throw new IllegalArgumentException(
-                    "Parking times cannot be null");
+                    "Время парковки не может быть null");
         }
 
         if (exitTime.isBefore(entryTime)) {
             throw new IllegalArgumentException(
-                    "Exit time cannot be before entry time");
+                    "Выезд не может быть раньше въезда");
         }
-
-        long totalMinutes = 0;
-        LocalDateTime current = entryTime;
-
-        while (current.toLocalDate().isBefore(exitTime.toLocalDate())) {
-
-            totalMinutes += (24 - current.getHour()) * 60
-                    - current.getMinute();
-
-            current = current.toLocalDate()
-                    .plusDays(1).atStartOfDay();
-        }
-
-        totalMinutes += (exitTime.getHour() - current.getHour()) * 60
-                + exitTime.getMinute() - current.getMinute();
-
-        return totalMinutes;
     }
 
-
-    public long calculatePaidMinutes(
-            LocalDateTime entryTime,
-            LocalDateTime exitTime) {
-
-        if (entryTime == null || exitTime == null) {
-            throw new IllegalArgumentException(
-                    "Parking times cannot be null");
-        }
-
-        if (exitTime.isBefore(entryTime)) {
-            throw new IllegalArgumentException(
-                    "Exit time cannot be before entry time");
-        }
-
-        long paidMinutes = 0;
-        LocalDate date = entryTime.toLocalDate();
-
-        while (!date.isAfter(exitTime.toLocalDate())) {
-
-            LocalDateTime paidStart = date.atTime(9, 0);
-            LocalDateTime paidEnd = date.atTime(21, 0);
-
-            LocalDateTime start = paidStart;
-            LocalDateTime end = paidEnd;
-
-            if (entryTime.isAfter(paidStart)) {
-                start = entryTime;
-            }
-
-            if (exitTime.isBefore(paidEnd)) {
-                end = exitTime;
-            }
-
-            if (end.isAfter(start)) {
-
-                long startMinutes = start.getHour() * 60
-                        + start.getMinute();
-
-                long endMinutes = end.getHour() * 60
-                        + end.getMinute();
-
-                paidMinutes += endMinutes - startMinutes;
-            }
-
-            date = date.plusDays(1);
-        }
-
-        return paidMinutes;
+    public long calculateParkingMinutes(LocalDateTime entryTime,
+                                        LocalDateTime exitTime) {
+        validateTimes(entryTime, exitTime);
+        return Duration.between(entryTime, exitTime).toMinutes();
     }
 
-
-    public double calculateAmount(
-            LocalDateTime entryTime,
-            LocalDateTime exitTime) {
-
-        long paidMinutes = calculatePaidMinutes(
-                entryTime, exitTime);
-
-        long periods = (paidMinutes + PERIOD_MINUTES - 1)
-                / PERIOD_MINUTES;
-
-        double amount = periods * PRICE_PER_PERIOD;
-
-        return Math.round(amount * 100.0) / 100.0;
+    public long calculatePaidMinutes(LocalDateTime entryTime,
+                                     LocalDateTime exitTime) {
+        validateTimes(entryTime, exitTime);
+        return tariffService.calculatePaidMinutes(entryTime, exitTime);
     }
 
+    public double calculateAmount(LocalDateTime entryTime,
+                                  LocalDateTime exitTime) {
+        validateTimes(entryTime, exitTime);
+        return tariffService.calculateAmount(entryTime, exitTime);
+    }
 
-    public Receipt createReceipt(
-            String registrationNumber,
-            LocalDateTime entryTime,
-            LocalDateTime exitTime) {
+    public Receipt createReceipt(String registrationNumber,
+                                 LocalDateTime entryTime,
+                                 LocalDateTime exitTime) {
 
         if (registrationNumber == null
                 || registrationNumber.isBlank()) {
             throw new IllegalArgumentException(
-                    "Registration number cannot be empty");
+                    "Номер автомобиля не может быть пустым");
         }
 
-        long parkingMinutes = calculateParkingMinutes(
-                entryTime, exitTime);
+        long parkingMinutes =
+                calculateParkingMinutes(entryTime, exitTime);
 
         if (parkingMinutes <= MINIMUM_PARKING_MINUTES) {
             return null;
@@ -142,27 +78,16 @@ public class BillingService {
         );
     }
 
-
-    public Receipt createReceiptSafely(
-            String registrationNumber,
-            LocalDateTime entryTime,
-            LocalDateTime exitTime) {
-
+    public Receipt createReceiptSafely(String registrationNumber,
+                                       LocalDateTime entryTime,
+                                       LocalDateTime exitTime) {
         try {
             return createReceipt(
-                    registrationNumber,
-                    entryTime,
-                    exitTime);
-
-        } catch (IllegalArgumentException e) {
-            System.out.println(
-                    "Billing error: " + e.getMessage());
-
+                    registrationNumber, entryTime, exitTime);
         } catch (Exception e) {
             System.out.println(
-                    "Unexpected error: " + e.getMessage());
+                    "Ошибка расчёта оплаты: " + e.getMessage());
+            return null;
         }
-
-        return null;
     }
 }

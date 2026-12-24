@@ -84,6 +84,38 @@ public class TariffService {
 
         return totalCents / 100.0;
     }
+    public long calculatePaidMinutes(LocalDateTime entryTime,
+                                     LocalDateTime exitTime) {
+        Objects.requireNonNull(entryTime);
+        Objects.requireNonNull(exitTime);
+
+        if (exitTime.isBefore(entryTime)) {
+            throw new IllegalArgumentException(
+                    "Выезд не может быть раньше въезда");
+        }
+
+        if (!isMinuteAligned(entryTime.toLocalTime())
+                || !isMinuteAligned(exitTime.toLocalTime())) {
+            throw new IllegalArgumentException(
+                    "Время парковки должно быть задано в минутах");
+        }
+
+        long paidMinutes = 0;
+        LocalDateTime current = entryTime;
+
+        while (current.isBefore(exitTime)) {
+            int minute = current.getHour() * 60
+                    + current.getMinute();
+
+            if (minuteRates[minute] > 0) {
+                paidMinutes++;
+            }
+
+            current = current.plusMinutes(1);
+        }
+
+        return paidMinutes;
+    }
 
     public List<Tariff> getTariffs() {
         return tariffs;
