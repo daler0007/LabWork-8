@@ -39,10 +39,10 @@ public class Menu {
             } else if (choice == 7) {
                 showDaysOfCar();
             } else if (choice == 8) {
-                Canvas.show("Среднее число занятых мест по дням",
+                Histogram.show("Среднее число занятых мест по дням",
                         reports.getAverageOccupiedPerDay());
             } else if (choice == 9) {
-                Canvas.show("Заработок по дням ($)",
+                Histogram.show("Заработок по дням ($)",
                         reports.getEarningsPerDay());
             } else if (choice == 10) {
                 Map<Integer, Integer> shortStays = reports.getShortStaysPerDay();
@@ -50,7 +50,7 @@ public class Menu {
                 for (int day : shortStays.keySet()) {
                     forChart.put(day, (double) shortStays.get(day));
                 }
-                Canvas.show("Машины, стоявшие меньше 30 минут", forChart);
+                Histogram.show("Машины, стоявшие меньше 30 минут", forChart);
             }
             System.out.println();
         }
