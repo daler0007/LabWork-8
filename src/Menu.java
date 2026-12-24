@@ -132,11 +132,25 @@ public class Menu {
     }
 
     private void showCarsAtHour() {
-        int day = readNumber("Введите день (1-" + Config.DAYS + ")", 1, Config.DAYS);
-        int hour = readNumber("Введите час (0-23)", 0, 23);
-        Set<String> cars = reports.getCarsAtHour(day, hour);
+        int day = readNumber("Введите день", 1, Config.DAYS);
 
-        System.out.println("Машин, побывавших на парковке за указанный час: " + cars.size());
+        int hour = readNumber(
+                "Введите час (0-23), 24 — весь день", 0, 24);
+
+        Set<String> cars = new java.util.TreeSet<>();
+
+        if (hour == 24) {
+            for (int h = 0; h < 24; h++) {
+                cars.addAll(reports.getCarsAtHour(day, h));
+            }
+
+            System.out.println("Машин за весь день: " + cars.size());
+        } else {
+            cars.addAll(reports.getCarsAtHour(day, hour));
+
+            System.out.println("Машин за указанный час: " + cars.size());
+        }
+
         for (String plate : cars) {
             System.out.println(plate);
         }
